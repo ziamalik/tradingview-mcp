@@ -146,6 +146,68 @@ const PRESETS = {
       range: [0, 25],
     },
   },
+  premarket_unusual_volume: {
+    description: 'US stocks with heavy pre-market volume (> 500k shares, > $300M mkt cap, > $2 close). Sorted by pre-market volume desc.',
+    market: 'america',
+    payload: {
+      filter: [
+        { left: 'premarket_volume', operation: 'greater', right: 500000 },
+        { left: 'market_cap_basic', operation: 'greater', right: 3e8 },
+        { left: 'close', operation: 'greater', right: 2 },
+        { left: 'type', operation: 'equal', right: 'stock' },
+      ],
+      columns: ['name', 'description', 'close', 'premarket_close', 'premarket_change', 'premarket_change_abs', 'premarket_volume', 'market_cap_basic', 'sector'],
+      sort: { sortBy: 'premarket_volume', sortOrder: 'desc' },
+      range: [0, 25],
+    },
+  },
+  postmarket_unusual_volume: {
+    description: 'US stocks with heavy after-hours volume (> 500k shares, > $300M mkt cap, > $2 close). Sorted by post-market volume desc.',
+    market: 'america',
+    payload: {
+      filter: [
+        { left: 'postmarket_volume', operation: 'greater', right: 500000 },
+        { left: 'market_cap_basic', operation: 'greater', right: 3e8 },
+        { left: 'close', operation: 'greater', right: 2 },
+        { left: 'type', operation: 'equal', right: 'stock' },
+      ],
+      columns: ['name', 'description', 'close', 'postmarket_close', 'postmarket_change', 'postmarket_change_abs', 'postmarket_volume', 'market_cap_basic', 'sector'],
+      sort: { sortBy: 'postmarket_volume', sortOrder: 'desc' },
+      range: [0, 25],
+    },
+  },
+  premarket_movers: {
+    description: 'US stocks moving > 3% pre-market with real volume (> 100k shares, > $300M mkt cap). Sorted by pre-market % change desc.',
+    market: 'america',
+    payload: {
+      filter: [
+        { left: 'premarket_volume', operation: 'greater', right: 100000 },
+        { left: 'market_cap_basic', operation: 'greater', right: 3e8 },
+        { left: 'close', operation: 'greater', right: 2 },
+        { left: 'premarket_change', operation: 'greater', right: 3 },
+        { left: 'type', operation: 'equal', right: 'stock' },
+      ],
+      columns: ['name', 'description', 'close', 'premarket_close', 'premarket_change', 'premarket_change_abs', 'premarket_volume', 'market_cap_basic', 'sector'],
+      sort: { sortBy: 'premarket_change', sortOrder: 'desc' },
+      range: [0, 25],
+    },
+  },
+  postmarket_movers: {
+    description: 'US stocks moving > 3% after-hours with real volume (> 100k shares, > $300M mkt cap). Sorted by post-market % change desc.',
+    market: 'america',
+    payload: {
+      filter: [
+        { left: 'postmarket_volume', operation: 'greater', right: 100000 },
+        { left: 'market_cap_basic', operation: 'greater', right: 3e8 },
+        { left: 'close', operation: 'greater', right: 2 },
+        { left: 'postmarket_change', operation: 'greater', right: 3 },
+        { left: 'type', operation: 'equal', right: 'stock' },
+      ],
+      columns: ['name', 'description', 'close', 'postmarket_close', 'postmarket_change', 'postmarket_change_abs', 'postmarket_volume', 'market_cap_basic', 'sector'],
+      sort: { sortBy: 'postmarket_change', sortOrder: 'desc' },
+      range: [0, 25],
+    },
+  },
   crypto_top: {
     description: 'Top cryptocurrencies by 24h volume',
     market: 'crypto',

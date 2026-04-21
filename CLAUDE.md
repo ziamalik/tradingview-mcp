@@ -1,6 +1,6 @@
 # TradingView MCP — Claude Instructions
 
-68 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222).
+81 tools for reading and controlling a live TradingView Desktop chart via CDP (port 9222), including a market screener that runs through the user's authenticated session.
 
 ## Decision Tree — Which Tool When
 
@@ -61,6 +61,24 @@ Use `study_filter` parameter to target a specific indicator by name substring (e
 
 ### "Screen multiple symbols"
 - `batch_run` with `symbols: ["ES1!", "NQ1!", "YM1!"]` and `action: "screenshot"` or `"get_ohlcv"`
+
+### "Find stocks matching criteria" / "Run a screener"
+Use the scanner tools when the user wants to discover tickers they don't already know, not just inspect ones they do.
+
+1. `screener_presets` → list built-in queries when user asks "what screeners do you have?"
+2. `screener_fields` → cheat sheet of field names, valid filter operations, and supported markets — call first when building a custom query
+3. `screener_scan` → run the query. Two modes:
+   - **Preset mode:** pass `preset: "top_gainers"` (or `top_losers`, `most_active`, `unusual_volume`, `oversold_rsi`, `overbought_rsi`, `52w_highs`, `52w_lows`, `premarket_unusual_volume`, `postmarket_unusual_volume`, `premarket_movers`, `postmarket_movers`, `crypto_top`)
+   - **Custom mode:** pass `filters: [{left, operation, right}, …]` + `columns: […]` + `sort: {sortBy, sortOrder}` + `range: [start, end]`
+   - Both modes can mix: preset + caller-supplied overrides win
+   - `market`: `america` (default), `crypto`, `forex`, `futures`, `india`, `uk`, `global`, etc.
+
+Examples:
+- "Show me oversold stocks" → `screener_scan(preset: "oversold_rsi")`
+- "Mid-cap tech with RSI < 40" → `screener_scan(filters: [{left:"RSI",operation:"less",right:40}, {left:"sector",operation:"equal",right:"Technology Services"}, {left:"market_cap_basic",operation:"in_range",right:[2e9, 10e9]}], columns: ["name","description","close","RSI","sector"])`
+- "What's moving after hours?" → `screener_scan(preset: "postmarket_movers")`
+
+Data freshness follows the user's TradingView subscription — delayed where their entitlements are delayed, real-time where they aren't. Filters cap out at ~500 results per request; keep `range` reasonable to save context.
 
 ### "Draw on the chart"
 - `draw_shape` → horizontal_line, trend_line, rectangle, text (pass point + optional point2)

@@ -59,6 +59,7 @@ Gives your AI assistant eyes and hands on your own chart:
 - **Pine Script development** — write, inject, compile, debug, and iterate on scripts with AI assistance
 - **Chart navigation** — change symbols, timeframes, zoom to dates, add/remove indicators
 - **Visual analysis** — read your chart's indicator values, price levels, and annotations
+- **Stock/crypto screening** — filter markets by technicals, fundamentals, volume, or use built-in presets (top gainers, oversold RSI, pre-market movers, etc.) — live data via your own TradingView session
 - **Draw on charts** — trend lines, horizontal lines, rectangles, text annotations
 - **Manage alerts** — create, list, and delete price alerts
 - **Replay practice** — step through historical bars, practice entries/exits
@@ -158,6 +159,8 @@ tv pine compile                    # compile Pine Script
 tv pane layout 2x2                 # 4-chart grid
 tv pane symbol 1 ES1!              # set pane symbol
 tv stream quote | jq '.close'      # monitor price changes
+tv screener scan -p top_gainers    # run a preset screener
+tv screener presets                # list built-in screeners
 ```
 
 ### All Commands
@@ -178,6 +181,7 @@ tv replay start/step/stop/status/autoplay/trade
 tv stream quote/bars/values/lines/labels/tables/all
 tv ui click/keyboard/hover/scroll/find/eval/type/panel/fullscreen/mouse
 tv screenshot / discover / ui-state / range / scroll
+tv screener scan/presets/fields
 ```
 
 ## Streaming
@@ -212,10 +216,13 @@ Claude reads [`CLAUDE.md`](CLAUDE.md) automatically when working in this project
 | "Write a Pine Script for..." | `pine_set_source` → `pine_smart_compile` → `pine_get_errors` |
 | "Start replay at March 1st" | `replay_start` → `replay_step` → `replay_trade` |
 | "Set up a 4-chart grid" | `pane_set_layout` → `pane_set_symbol` for each pane |
+| "Find stocks with RSI under 30" | `screener_scan` (custom filters) |
+| "Show me top gainers today" | `screener_scan` with `preset: "top_gainers"` |
+| "What's moving pre-market?" | `screener_scan` with `preset: "premarket_movers"` |
 | "Draw a level at 24500" | `draw_shape` (horizontal_line) |
 | "Take a screenshot" | `capture_screenshot` |
 
-## Tool Reference (78 MCP tools)
+## Tool Reference (81 MCP tools)
 
 ### Chart Reading
 
@@ -309,6 +316,52 @@ Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any vis
 | `ui_open_panel` / `ui_click` / `ui_evaluate` | UI automation |
 | `tv_launch` / `tv_health_check` / `tv_discover` | Connection management |
 
+### Screener
+
+Screen the entire market against technical, fundamental, or volume criteria. Queries execute inside your authenticated TradingView Desktop session, so live data per your subscription entitlements (Premium filters, entitled exchanges).
+
+| Tool | What it does |
+|------|-------------|
+| `screener_scan` | Run a scanner query. Accepts a **`preset`** name or custom `{filters, columns, sort, range}` — or mix both. `market` defaults to `america` (also supports `crypto`, `forex`, `coin`, `futures`, `cfd`, `bonds`, `india`, `uk`, `germany`, `japan`, `global`, …) |
+| `screener_presets` | List built-in presets with their market, columns, and sort |
+| `screener_fields` | Cheat sheet of common scanner fields (price, volume, performance, fundamentals, technicals, moving averages, recommendations) + valid filter operations + supported markets |
+
+**Built-in presets (13):**
+
+| Preset | Market | Finds |
+|------|--------|-------|
+| `top_gainers` | US stocks | Today's biggest % gainers (> $300M mkt cap, > $2 close, > 100k volume) |
+| `top_losers` | US stocks | Today's biggest % losers (same filters) |
+| `most_active` | US stocks | Highest dollar volume (liquidity leaders) |
+| `unusual_volume` | US stocks | > 3× their 10-day average volume |
+| `oversold_rsi` | US stocks | Daily RSI < 30 |
+| `overbought_rsi` | US stocks | Daily RSI > 70 |
+| `52w_highs` | US stocks | Within 1% of 52-week high |
+| `52w_lows` | US stocks | Within 1% of 52-week low |
+| `premarket_unusual_volume` | US stocks | Heavy pre-market volume (> 500k shares, size + price floors) |
+| `postmarket_unusual_volume` | US stocks | Heavy after-hours volume (> 500k shares) |
+| `premarket_movers` | US stocks | Pre-market % change > 3% with real volume |
+| `postmarket_movers` | US stocks | After-hours % change > 3% with real volume |
+| `crypto_top` | Crypto | Top cryptocurrencies by 24h volume |
+
+**Example — custom filter:**
+```
+screener_scan(
+  market="america",
+  filters=[
+    { "left": "RSI", "operation": "less", "right": 30 },
+    { "left": "market_cap_basic", "operation": "in_range", "right": [2e9, 10e9] },
+    { "left": "volume", "operation": "greater", "right": 500000 },
+    { "left": "type", "operation": "equal", "right": "stock" }
+  ],
+  columns=["name", "description", "close", "change", "RSI", "volume", "sector"],
+  sort={ "sortBy": "RSI", "sortOrder": "asc" },
+  range=[0, 20]
+)
+```
+
+Supported filter operations: `greater`, `less`, `egreater` (≥), `eless` (≤), `equal`, `nequal`, `in_range`, `not_in_range`, `empty`, `nempty`, `crosses`, `crosses_above`, `crosses_below`, `match`, `nmatch`, `above%`, `below%`, `equal%`, `nequal%`.
+
 ## Context Management
 
 Tools return compact output by default to minimize context usage. For a typical "analyze my chart" workflow, total context is ~5-10KB instead of ~80KB.
@@ -351,7 +404,7 @@ npm test
 Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
-- **Transport**: MCP over stdio (78 tools) + CLI (`tv` command, 30 commands with 66 subcommands)
+- **Transport**: MCP over stdio (81 tools) + CLI (`tv` command, 31 commands with 69 subcommands)
 - **Connection**: Chrome DevTools Protocol on localhost:9222
 - **Streaming**: Poll-and-diff loop with deduplication, JSONL output to stdout
 - **No dependencies** beyond `@modelcontextprotocol/sdk` and `chrome-remote-interface`

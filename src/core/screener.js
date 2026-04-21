@@ -11,7 +11,13 @@
  *   that scanner.tradingview.com rejects. The body is still JSON.
  */
 
-import { evaluateAsync } from '../connection.js';
+import { evaluateAsync as _evaluateAsync } from '../connection.js';
+
+function _resolve(deps) {
+  return {
+    evaluateAsync: deps?.evaluateAsync || _evaluateAsync,
+  };
+}
 
 // Default column set returned when caller doesn't specify one.
 const DEFAULT_COLUMNS = [
@@ -272,6 +278,7 @@ function validatePayload(payload) {
  * @param {string} [opts.preset]           - Name of built-in preset; overrides other fields unless they're explicitly passed.
  */
 export async function screenerScan(opts = {}) {
+  const { evaluateAsync } = _resolve(opts._deps);
   let market = opts.market || 'america';
   let payload;
 
